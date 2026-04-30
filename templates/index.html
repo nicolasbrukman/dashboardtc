@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Tesorería — Cambio de Divisas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #125BFF;
+    --blue-light: #E2E8FE;
+    --bg: #F5F7FF;
+    --green: #0ED776;
+    --green-dark: #0BA85C;
+    --green-light: #E2FDF0;
+    --red: #FE3D51;
+    --red-light: #FEE8E7;
+    --yellow: #F5C34D;
+    --pink: #E770FA;
+    --gray: #6B7280;
+    --gray-light: #F3F4F6;
+    --dark: #181A21;
+    --border: #E2E8FE;
+    --white: #ffffff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+    --radius: 12px;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── Layout ─────────────────────────────────── */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── Sidebar ─────────────────────────────────── */
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--white);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--dark);
+    letter-spacing: -0.3px;
+  }
+  .logo span { color: var(--blue); }
+  .sidebar-subtitle {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 2px;
+  }
+  .sidebar-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 16px 20px 8px;
+  }
+  .btn-new-upload {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0 12px 12px;
+    padding: 10px 14px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-new-upload:hover { background: #0a4edb; }
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 16px;
+  }
+  .history-item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    margin-bottom: 4px;
+  }
+  .history-item:hover { background: var(--bg); border-color: var(--border); }
+  .history-item.active { background: var(--blue-light); border-color: var(--blue); }
+  .history-item-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-item-meta {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 2px;
+  }
+  .history-item-efecto {
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 3px;
+  }
+  .history-item-efecto.pos { color: var(--green-dark); }
+  .history-item-efecto.neg { color: var(--red); }
+  .btn-delete {
+    background: none;
+    border: none;
+    color: var(--gray);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .history-item:hover .btn-delete { opacity: 1; }
+  .btn-delete:hover { color: var(--red); background: var(--red-light); }
+  .history-item-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+  .no-history {
+    text-align: center;
+    color: var(--gray);
+    font-size: 12px;
+    padding: 24px 16px;
+  }
+
+  /* ── Main area ─────────────────────────────────── */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Upload screen ─────────────────────────────────── */
+  .upload-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+  }
+  .upload-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 48px 56px;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+  }
+  .upload-icon {
+    width: 56px; height: 56px;
+    background: var(--blue-light);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 24px;
+  }
+  .upload-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--dark);
+    letter-spacing: -0.4px;
+    margin-bottom: 8px;
+  }
+  .upload-desc {
+    font-size: 13px;
+    color: var(--gray);
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 32px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-label { font-size: 13px; color: var(--gray); pointer-events: none; }
+  .drop-label strong { color: var(--blue); }
+  .upload-hint { font-size: 11px; color: var(--gray); }
+  .btn-upload {
+    width: 100%;
+    padding: 12px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 16px;
+    display: none;
+  }
+  .btn-upload:hover { background: #0a4edb; }
+  .btn-upload.visible { display: block; }
+  .upload-file-name {
+    font-size: 12px;
+    color: var(--green-dark);
+    font-weight: 600;
+    margin-top: 8px;
+    display: none;
+  }
+  .upload-file-name.visible { display: block; }
+  .upload-error {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--red-light);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--red);
+    display: none;
+  }
+  .upload-error.visible { display: block; }
+  .uploading-spinner {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+    color: var(--gray);
+    font-size: 13px;
+  }
+  .uploading-spinner.visible { display: flex; }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Dashboard ─────────────────────────────────── */
+  .dashboard { padding: 28px 32px; }
+  .dashboard-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .dashboard-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--dark);
+    letter-spacing: -0.4px;
+  }
+  .dashboard-meta {
+    font-size: 12px;
+    color: var(--gray);
+    margin-top: 3px;
+  }
+  .badge-tc {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    background: var(--blue-light);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+  }
+
+  /* ── KPI Cards ─────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--dark);
+    letter-spacing: -0.5px;
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 4px;
+  }
+  .kpi-card.positive .kpi-value { color: var(--green-dark); }
+  .kpi-card.negative .kpi-value { color: var(--red); }
+  .kpi-card.neutral-blue .kpi-value { color: var(--blue); }
+
+  /* ── Chart sections ─────────────────────────────── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .charts-row.single { grid-template-columns: 1fr; }
+  .chart-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+  }
+  .chart-card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 4px;
+  }
+  .chart-card-sub {
+    font-size: 11px;
+    color: var(--gray);
+    margin-bottom: 16px;
+  }
+  .chart-container { position: relative; height: 240px; }
+  .chart-container.tall { height: 300px; }
+
+  /* ── Tabla detalle ─────────────────────────────── */
+  .table-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dark);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-scroll { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    position: sticky; top: 0; z-index: 1;
+  }
+  thead th.num { text-align: right; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg); }
+  tbody td { padding: 9px 16px; color: var(--dark); white-space: nowrap; }
+  tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag-pos {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-radius: 100px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .tag-neg {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--red-light);
+    color: var(--red);
+    border-radius: 100px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .section-mb { margin-bottom: 28px; }
+  .hidden { display: none !important; }
+
+  /* ── Date filter ─────────────────────────────── */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+  }
+  .filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray);
+    white-space: nowrap;
+  }
+  .filter-sep {
+    font-size: 11px;
+    color: var(--gray);
+  }
+  .filter-input {
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--dark);
+    background: transparent;
+    cursor: pointer;
+    min-width: 120px;
+  }
+  .filter-input::-webkit-calendar-picker-indicator {
+    opacity: 0.5;
+    cursor: pointer;
+    width: 13px;
+    height: 13px;
+  }
+  .filter-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+  .btn-reset-filter {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--blue);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-reset-filter:hover { background: var(--blue-light); }
+  .btn-reset-filter.visible { display: flex; }
+  .filter-count {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gray);
+    background: var(--bg);
+    border-radius: 100px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
+  /* ── Responsive ─────────────────────────────── */
+  @media (max-width: 900px) {
+    .charts-row { grid-template-columns: 1fr; }
+    .sidebar { width: 220px; min-width: 220px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .dashboard { padding: 20px; }
+    .dashboard-header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    .filter-bar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">Tesorería <span>FX</span></div>
+      <div class="sidebar-subtitle">Análisis de cambio de divisas</div>
+    </div>
+
+    <div style="padding: 12px 12px 0">
+      <button class="btn-new-upload" onclick="showUpload()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Nuevo reporte
+      </button>
+    </div>
+
+    <div class="sidebar-section-label">Historial</div>
+    <div class="history-list" id="historyList">
+      <div class="no-history">Aún no hay reportes subidos</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+
+    <!-- Upload screen -->
+    <div class="upload-screen" id="uploadScreen">
+      <div class="upload-card">
+        <div class="upload-icon">
+          <svg width="28" height="28" fill="none" stroke="#125BFF" stroke-width="1.8" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+        </div>
+        <div class="upload-title">Cargar reporte de tesorería</div>
+        <div class="upload-desc">
+          Subí el reporte de operaciones de tesorería exportado desde tu plataforma.
+          Podés subir cualquier versión del reporte — el nombre del archivo no importa.
+        </div>
+
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".xlsx" onchange="onFileSelected(this)">
+          <div class="drop-label" id="dropLabel">
+            Arrastrá el archivo acá o <strong>hacé clic para seleccionar</strong>
+          </div>
+        </div>
+        <div class="upload-file-name" id="uploadFileName"></div>
+
+        <div id="tcBaseRow" style="display:none; margin-top:16px;">
+          <label style="font-size:12px;font-weight:600;color:var(--dark);display:block;margin-bottom:6px;">
+            TC base del proyecto
+            <span style="font-weight:400;color:var(--gray);margin-left:4px;">¿A qué TC presupuestaste las operaciones?</span>
+          </label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="position:relative;flex:1;">
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--gray);font-weight:600;">$</span>
+              <input type="number" id="tcBaseInput" value="42" min="0.01" step="0.01"
+                style="width:100%;padding:10px 12px 10px 24px;border:1px solid var(--border);border-radius:8px;
+                       font-size:14px;font-family:inherit;color:var(--dark);outline:none;transition:border 0.15s;"
+                onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
+            </div>
+            <div style="font-size:11px;color:var(--gray);white-space:nowrap;">
+              Ej: 42 (UYU/USD)<br>o 1400 (ARS/USD)
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-error" id="uploadError"></div>
+        <div class="uploading-spinner" id="uploadingSpinner">
+          <div class="spinner"></div>
+          Procesando reporte...
+        </div>
+        <button class="btn-upload" id="btnUpload" onclick="doUpload()">Analizar reporte</button>
+
+        <div style="margin-top: 20px; font-size: 11px; color: var(--gray);">
+          Formato aceptado: .xlsx con columnas Tipo Operacion, Monto Moneda Extranjera, Tipo De Cambio
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard screen -->
+    <div class="dashboard hidden" id="dashboardScreen">
+
+      <div class="dashboard-header">
+        <div>
+          <div class="dashboard-title" id="dashTitle">Reporte Tesorería</div>
+          <div class="dashboard-meta" id="dashMeta"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="filter-bar">
+            <svg width="13" height="13" fill="none" stroke="var(--gray)" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span class="filter-label">Desde</span>
+            <input type="date" id="filterDesde" class="filter-input" onchange="applyFilter()">
+            <span class="filter-sep">→</span>
+            <span class="filter-label">Hasta</span>
+            <input type="date" id="filterHasta" class="filter-input" onchange="applyFilter()">
+            <div class="filter-divider"></div>
+            <span class="filter-count" id="filterCount"></span>
+            <button class="btn-reset-filter" id="btnResetFilter" onclick="resetFilter()">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+              Limpiar
+            </button>
+          </div>
+          <div class="badge-tc" id="badgeTc">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            TC Proyecto: $42
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <!-- Sección TC -->
+      <div class="section-mb">
+        <div class="section-title">Tipo de Cambio</div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-card-title">TC real vs TC base del proyecto</div>
+            <div class="chart-card-sub" id="chartTcBaseSub">Cada operación comparada contra TC base</div>
+            <div class="chart-container"><canvas id="chartTcBase"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title">TC promedio mensual</div>
+            <div class="chart-card-sub">Promedio ponderado por mes</div>
+            <div class="chart-container"><canvas id="chartTcMensual"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección Efecto TC -->
+      <div class="section-mb">
+        <div class="section-title">Efecto Tipo de Cambio</div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-card-title">Ganancia / Pérdida por operación</div>
+            <div class="chart-card-sub" id="chartEfectoSub">vs. TC base · en USD</div>
+            <div class="chart-container"><canvas id="chartEfecto"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title">Efecto acumulado del TC</div>
+            <div class="chart-card-sub">Impacto financiero acumulado en USD</div>
+            <div class="chart-container"><canvas id="chartAcumulado"></canvas></div>
+          </div>
+        </div>
+        <div class="charts-row single">
+          <div class="chart-card">
+            <div class="chart-card-title">Efecto mensual neto</div>
+            <div class="chart-card-sub">Ganancia o pérdida neta por mes en USD</div>
+            <div class="chart-container"><canvas id="chartEfectoMensual"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección Volumen -->
+      <div class="section-mb">
+        <div class="section-title">Volumen de Operaciones</div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-card-title">USD operado por mes</div>
+            <div class="chart-card-sub">Total de divisas cambiadas</div>
+            <div class="chart-container"><canvas id="chartVolumen"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title">Operaciones por mes</div>
+            <div class="chart-card-sub">Cantidad de cambios realizados</div>
+            <div class="chart-container"><canvas id="chartConteo"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla detalle -->
+      <div class="section-mb">
+        <div class="section-title">Detalle de Operaciones</div>
+        <div class="table-card">
+          <div class="table-header">
+            <span id="tableTotalOps"></span>
+            <span style="font-size:11px;color:var(--gray);font-weight:400">
+              Verde = TC favorable · Rojo = TC desfavorable vs $42
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th class="num">USD Operado</th>
+                  <th class="num">UYU Recibido</th>
+                  <th class="num">TC Real</th>
+                  <th class="num">TC Base</th>
+                  <th class="num">Efecto (USD)</th>
+                  <th class="num">Acumulado</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+  </main>
+</div>
+
+<script>
+// ── Globals ────────────────────────────────────────
+let currentData = null;
+let charts = {};
+
+// ── Drag & drop ────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragging');
+  const files = e.dataTransfer.files;
+  if (files.length) {
+    document.getElementById('fileInput').files = files;
+    onFileSelected(document.getElementById('fileInput'));
+  }
+});
+
+let selectedFile = null;
+
+function onFileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  selectedFile = file;
+  const nameEl = document.getElementById('uploadFileName');
+  nameEl.style.display = 'flex';
+  nameEl.style.alignItems = 'center';
+  nameEl.style.gap = '6px';
+  nameEl.style.marginTop = '8px';
+  nameEl.innerHTML = `
+    <svg width="13" height="13" fill="none" stroke="var(--green-dark)" stroke-width="2" viewBox="0 0 24 24">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span style="font-size:12px;font-weight:600;color:var(--green-dark);">${escHtml(file.name)}</span>
+  `;
+  document.getElementById('tcBaseRow').style.display = 'block';
+  document.getElementById('btnUpload').classList.add('visible');
+  document.getElementById('uploadError').classList.remove('visible');
+}
+
+async function doUpload() {
+  if (!selectedFile) return;
+  document.getElementById('btnUpload').classList.remove('visible');
+  document.getElementById('uploadingSpinner').classList.add('visible');
+  document.getElementById('uploadError').classList.remove('visible');
+
+  const tcBase = parseFloat(document.getElementById('tcBaseInput').value) || 42;
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('tc_base', tcBase);
+
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Error al procesar el archivo');
+    await loadHistory();
+    renderDashboard(json.data, selectedFile.name);
+    selectedFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('uploadFileName').innerHTML = '';
+    document.getElementById('uploadFileName').style.display = 'none';
+    document.getElementById('tcBaseRow').style.display = 'none';
+  } catch (err) {
+    document.getElementById('uploadError').textContent = err.message;
+    document.getElementById('uploadError').classList.add('visible');
+    document.getElementById('btnUpload').classList.add('visible');
+  } finally {
+    document.getElementById('uploadingSpinner').classList.remove('visible');
+  }
+}
+
+// ── History ────────────────────────────────────────
+async function loadHistory() {
+  const res = await fetch('/api/history');
+  const items = await res.json();
+  const list = document.getElementById('historyList');
+
+  if (!items.length) {
+    list.innerHTML = '<div class="no-history">Aún no hay reportes subidos</div>';
+    return;
+  }
+
+  list.innerHTML = items.map(item => {
+    const efecto = item.efecto_total;
+    const eClass = efecto >= 0 ? 'pos' : 'neg';
+    const eSign = efecto >= 0 ? '+' : '';
+    const desde = item.periodo_desde ? item.periodo_desde.substring(0, 7) : '—';
+    const hasta = item.periodo_hasta ? item.periodo_hasta.substring(0, 7) : '—';
+    const name = item.filename.replace(/\.xlsx$/i, '');
+    const tcBase = item.tc_base || 42;
+    const moneda = item.moneda_local || '';
+    return `
+      <div class="history-item" id="hist-${item.id}" onclick="loadUpload('${item.id}', '${escHtml(item.filename)}')">
+        <div class="history-item-row">
+          <div class="history-item-name" title="${escHtml(item.filename)}">${escHtml(name)}</div>
+          <button class="btn-delete" onclick="deleteUpload(event, '${item.id}')" title="Eliminar">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+              <path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="history-item-meta">${desde} → ${hasta} · ${item.n_operaciones} ops${moneda ? ' · ' + moneda : ''}</div>
+        <div class="history-item-efecto ${eClass}">${eSign}${fmtUSD(efecto)} efecto TC</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadUpload(id, filename) {
+  document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById(`hist-${id}`);
+  if (el) el.classList.add('active');
+
+  const res = await fetch(`/api/upload/${id}`);
+  const json = await res.json();
+  renderDashboard(json.data, filename);
+}
+
+async function deleteUpload(e, id) {
+  e.stopPropagation();
+  if (!confirm('¿Eliminar este reporte del historial?')) return;
+  await fetch(`/api/upload/${id}`, { method: 'DELETE' });
+  await loadHistory();
+  if (currentData && document.getElementById('dashboardScreen').classList.contains('hidden') === false) {
+    showUpload();
+  }
+}
+
+function showUpload() {
+  document.getElementById('uploadScreen').classList.remove('hidden');
+  document.getElementById('dashboardScreen').classList.add('hidden');
+  document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+}
+
+// ── Dashboard rendering ────────────────────────────
+function renderDashboard(data, filename) {
+  currentData = data;
+  document.getElementById('uploadScreen').classList.add('hidden');
+  document.getElementById('dashboardScreen').classList.remove('hidden');
+
+  const name = (filename || '').replace(/\.xlsx$/i, '');
+  document.getElementById('dashTitle').textContent = name || 'Reporte Tesorería';
+  document.getElementById('dashMeta').textContent =
+    `${data.periodo_desde} → ${data.periodo_hasta}  ·  ${data.n_operaciones} operaciones  ·  ${data.moneda_local || 'moneda local'}`;
+
+  const tcBase = data.tc_base || 42;
+  document.getElementById('badgeTc').innerHTML = `
+    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+    </svg>
+    TC Proyecto: $${fmtNum(tcBase, tcBase < 100 ? 2 : 0)}
+  `;
+  document.getElementById('chartTcBaseSub').textContent =
+    `Cada operación comparada contra TC base $${fmtNum(tcBase, tcBase < 100 ? 2 : 0)}`;
+  document.getElementById('chartEfectoSub').textContent =
+    `vs. TC base $${fmtNum(tcBase, tcBase < 100 ? 2 : 0)} · en USD`;
+
+  // Init filter to full range
+  document.getElementById('filterDesde').min = data.periodo_desde;
+  document.getElementById('filterDesde').max = data.periodo_hasta;
+  document.getElementById('filterHasta').min = data.periodo_desde;
+  document.getElementById('filterHasta').max = data.periodo_hasta;
+  document.getElementById('filterDesde').value = data.periodo_desde;
+  document.getElementById('filterHasta').value = data.periodo_hasta;
+  document.getElementById('btnResetFilter').classList.remove('visible');
+
+  renderAll(data);
+}
+
+function getFilteredData() {
+  if (!currentData) return null;
+  const desde = document.getElementById('filterDesde').value;
+  const hasta = document.getElementById('filterHasta').value;
+
+  const ops = currentData.ops.filter(o => {
+    return (!desde || o.fecha >= desde) && (!hasta || o.fecha <= hasta);
+  });
+
+  if (!ops.length) return { ...currentData, ops: [], monthly: {}, total_usd: 0, total_local: 0, avg_tc: 0, efecto_total: 0, n_operaciones: 0 };
+
+  // Recompute acumulado from scratch for filtered slice
+  let acum = 0;
+  const opsWithAcum = ops.map(op => {
+    acum += op.efecto;
+    return { ...op, acumulado: Math.round(acum * 100) / 100 };
+  });
+
+  // Recompute monthly
+  const monthly = {};
+  for (const op of opsWithAcum) {
+    const mes = op.fecha.substring(0, 7);
+    if (!monthly[mes]) monthly[mes] = { usd: 0, local: 0, n: 0, efecto: 0 };
+    monthly[mes].usd += op.usd;
+    monthly[mes].local += op.local;
+    monthly[mes].n += 1;
+    monthly[mes].efecto += op.efecto;
+  }
+  for (const d of Object.values(monthly)) {
+    d.tc_avg = d.usd > 0 ? Math.round(d.local / d.usd * 10000) / 10000 : 0;
+    d.usd = Math.round(d.usd * 100) / 100;
+    d.local = Math.round(d.local * 100) / 100;
+    d.efecto = Math.round(d.efecto * 100) / 100;
+  }
+
+  const total_usd = opsWithAcum.reduce((s, o) => s + o.usd, 0);
+  const total_local = opsWithAcum.reduce((s, o) => s + o.local, 0);
+
+  return {
+    ...currentData,
+    ops: opsWithAcum,
+    monthly,
+    total_usd: Math.round(total_usd * 100) / 100,
+    total_local: Math.round(total_local * 100) / 100,
+    avg_tc: total_usd > 0 ? Math.round(total_local / total_usd * 10000) / 10000 : 0,
+    efecto_total: Math.round(acum * 100) / 100,
+    n_operaciones: opsWithAcum.length,
+    periodo_desde: opsWithAcum[0].fecha,
+    periodo_hasta: opsWithAcum[opsWithAcum.length - 1].fecha,
+  };
+}
+
+function applyFilter() {
+  const desde = document.getElementById('filterDesde').value;
+  const hasta = document.getElementById('filterHasta').value;
+  const isFiltered = desde !== currentData.periodo_desde || hasta !== currentData.periodo_hasta;
+  document.getElementById('btnResetFilter').classList.toggle('visible', isFiltered);
+
+  const filtered = getFilteredData();
+  if (!filtered) return;
+  renderAll(filtered);
+}
+
+function resetFilter() {
+  document.getElementById('filterDesde').value = currentData.periodo_desde;
+  document.getElementById('filterHasta').value = currentData.periodo_hasta;
+  document.getElementById('btnResetFilter').classList.remove('visible');
+  renderAll(currentData);
+}
+
+function renderAll(data) {
+  const total = currentData ? currentData.n_operaciones : data.n_operaciones;
+  const showing = data.n_operaciones;
+  document.getElementById('filterCount').textContent =
+    showing === total ? `${total} ops` : `${showing} de ${total} ops`;
+
+  renderKPIs(data);
+  renderCharts(data);
+  renderTable(data);
+}
+
+function renderKPIs(data) {
+  const efecto = data.efecto_total;
+  const tcBase = data.tc_base || 42;
+  const tcDiff = data.avg_tc - tcBase;
+  const kpis = [
+    {
+      label: 'USD Operado',
+      value: fmtUSD(data.total_usd),
+      sub: `${fmtNum(data.total_local, 0)} ${data.moneda_local || 'local'}`,
+      cls: 'neutral-blue',
+      icon: 'dollar',
+    },
+    {
+      label: 'TC Promedio',
+      value: `$${data.avg_tc.toFixed(4)}`,
+      sub: `TC base: $${fmtNum(tcBase, tcBase < 100 ? 2 : 0)}  ·  Diff: ${tcDiff >= 0 ? '+' : ''}${tcDiff.toFixed(2)}`,
+      cls: tcDiff >= 0 ? 'positive' : 'negative',
+      icon: 'tc',
+    },
+    {
+      label: 'Efecto TC Total',
+      value: `${efecto >= 0 ? '+' : ''}${fmtUSD(efecto)}`,
+      sub: efecto >= 0 ? 'Ganancia vs presupuesto' : 'Pérdida vs presupuesto',
+      cls: efecto >= 0 ? 'positive' : 'negative',
+      icon: 'trend',
+    },
+    {
+      label: 'Operaciones',
+      value: data.n_operaciones,
+      sub: `${data.periodo_desde.substring(0, 7)} → ${data.periodo_hasta.substring(0, 7)}`,
+      cls: '',
+      icon: 'ops',
+    },
+    {
+      label: 'TC Mínimo',
+      value: `$${Math.min(...data.ops.map(o => o.tc)).toFixed(4)}`,
+      sub: 'Más desfavorable del período',
+      cls: 'negative',
+      icon: 'down',
+    },
+    {
+      label: 'TC Máximo',
+      value: `$${Math.max(...data.ops.map(o => o.tc)).toFixed(4)}`,
+      sub: 'Más favorable del período',
+      cls: 'positive',
+      icon: 'up',
+    },
+  ];
+
+  const icons = {
+    dollar: `<svg width="14" height="14" fill="none" stroke="var(--blue)" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+    tc: `<svg width="14" height="14" fill="none" stroke="var(--gray)" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    trend: `<svg width="14" height="14" fill="none" stroke="var(--gray)" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`,
+    ops: `<svg width="14" height="14" fill="none" stroke="var(--gray)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    down: `<svg width="14" height="14" fill="none" stroke="var(--red)" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>`,
+    up: `<svg width="14" height="14" fill="none" stroke="var(--green-dark)" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`,
+  };
+
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi-card ${k.cls}">
+      <div class="kpi-label">${icons[k.icon]} ${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join('');
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function renderCharts(data) {
+  const ops = data.ops;
+  const monthly = data.monthly;
+  const months = Object.keys(monthly).sort();
+  const tcBase = data.tc_base || 42;
+  const monedaLocal = data.moneda_local || 'Moneda local';
+
+  // Chart 1: TC real vs TC base
+  destroyChart('chartTcBase');
+  charts['chartTcBase'] = new Chart(document.getElementById('chartTcBase'), {
+    type: 'line',
+    data: {
+      labels: ops.map(o => o.fecha),
+      datasets: [
+        {
+          label: 'TC Real',
+          data: ops.map(o => o.tc),
+          borderColor: '#E770FA',
+          backgroundColor: 'rgba(231,112,250,0.1)',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          borderWidth: 2,
+        },
+        {
+          label: `TC Base ($${fmtNum(tcBase, tcBase < 100 ? 2 : 0)})`,
+          data: ops.map(() => tcBase),
+          borderColor: '#125BFF',
+          borderDash: [5, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false,
+        }
+      ]
+    },
+    options: chartOpts({ yLabel: 'TC (UYU/USD)', prefix: '$', decimals: 2 })
+  });
+
+  // Chart 2: TC promedio mensual
+  destroyChart('chartTcMensual');
+  charts['chartTcMensual'] = new Chart(document.getElementById('chartTcMensual'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'TC Promedio',
+        data: months.map(m => monthly[m].tc_avg),
+        backgroundColor: months.map(m => monthly[m].tc_avg >= tcBase ? '#0ED776' : '#FE3D51'),
+        borderRadius: 5,
+      }, {
+        label: `TC Base ($${fmtNum(tcBase, tcBase < 100 ? 2 : 0)})`,
+        data: months.map(() => tcBase),
+        type: 'line',
+        borderColor: '#125BFF',
+        borderDash: [5, 4],
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: false,
+      }]
+    },
+    options: chartOpts({ yLabel: 'TC', prefix: '$', decimals: 2 })
+  });
+
+  // Chart 3: Efecto por operación
+  destroyChart('chartEfecto');
+  charts['chartEfecto'] = new Chart(document.getElementById('chartEfecto'), {
+    type: 'bar',
+    data: {
+      labels: ops.map(o => o.fecha),
+      datasets: [{
+        label: 'Efecto (USD)',
+        data: ops.map(o => o.efecto),
+        backgroundColor: ops.map(o => o.efecto >= 0 ? '#0ED776' : '#FE3D51'),
+        borderRadius: 4,
+      }]
+    },
+    options: chartOpts({ yLabel: 'USD', prefix: 'U$S ', decimals: 0 })
+  });
+
+  // Chart 4: Efecto acumulado
+  destroyChart('chartAcumulado');
+  charts['chartAcumulado'] = new Chart(document.getElementById('chartAcumulado'), {
+    type: 'line',
+    data: {
+      labels: ops.map(o => o.fecha),
+      datasets: [{
+        label: 'Acumulado',
+        data: ops.map(o => o.acumulado),
+        borderColor: ops[ops.length - 1].acumulado >= 0 ? '#0BA85C' : '#FE3D51',
+        backgroundColor: ops[ops.length - 1].acumulado >= 0
+          ? 'rgba(14,215,118,0.08)' : 'rgba(254,61,81,0.08)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 2,
+        borderWidth: 2,
+      }]
+    },
+    options: chartOpts({ yLabel: 'USD acumulado', prefix: 'U$S ', decimals: 0 })
+  });
+
+  // Chart 5: Efecto mensual
+  destroyChart('chartEfectoMensual');
+  charts['chartEfectoMensual'] = new Chart(document.getElementById('chartEfectoMensual'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Efecto mensual (USD)',
+        data: months.map(m => monthly[m].efecto),
+        backgroundColor: months.map(m => monthly[m].efecto >= 0 ? '#0ED776' : '#FE3D51'),
+        borderRadius: 5,
+      }]
+    },
+    options: chartOpts({ yLabel: 'USD', prefix: 'U$S ', decimals: 0 })
+  });
+
+  // Chart 6: Volumen USD por mes
+  destroyChart('chartVolumen');
+  charts['chartVolumen'] = new Chart(document.getElementById('chartVolumen'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: `USD Operado → ${monedaLocal}`,
+        data: months.map(m => monthly[m].usd),
+        backgroundColor: '#125BFF',
+        borderRadius: 5,
+      }]
+    },
+    options: chartOpts({ yLabel: 'USD', prefix: 'U$S ', decimals: 0 })
+  });
+
+  // Chart 7: Conteo por mes
+  destroyChart('chartConteo');
+  charts['chartConteo'] = new Chart(document.getElementById('chartConteo'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Operaciones',
+        data: months.map(m => monthly[m].n),
+        backgroundColor: '#B5C4FC',
+        borderRadius: 5,
+      }]
+    },
+    options: chartOpts({ yLabel: 'Cantidad', prefix: '', decimals: 0, noPrefix: true })
+  });
+}
+
+function chartOpts({ yLabel = '', prefix = '', decimals = 2, noPrefix = false }) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { font: { family: 'Plus Jakarta Sans', size: 11 }, boxWidth: 10, padding: 12, color: '#6B7280' }
+      },
+      tooltip: {
+        backgroundColor: '#181A21',
+        titleFont: { family: 'Plus Jakarta Sans', size: 12 },
+        bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
+        padding: 10,
+        callbacks: {
+          label: ctx => {
+            const v = ctx.parsed.y;
+            if (noPrefix) return ` ${ctx.dataset.label}: ${v}`;
+            return ` ${ctx.dataset.label}: ${prefix}${fmtNum(v, decimals)}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: '#E2E8FE' },
+        ticks: { font: { family: 'Plus Jakarta Sans', size: 10 }, color: '#6B7280', maxRotation: 45 }
+      },
+      y: {
+        grid: { color: '#E2E8FE' },
+        ticks: {
+          font: { family: 'Plus Jakarta Sans', size: 10 },
+          color: '#6B7280',
+          callback: v => noPrefix ? v : `${prefix}${fmtNum(v, decimals)}`
+        },
+        title: yLabel ? { display: true, text: yLabel, font: { family: 'Plus Jakarta Sans', size: 10 }, color: '#6B7280' } : undefined
+      }
+    }
+  };
+}
+
+function renderTable(data) {
+  const tcBase = data.tc_base || 42;
+  const monedaLocal = data.moneda_local || 'Local';
+
+  document.getElementById('tableTotalOps').textContent =
+    `${data.n_operaciones} operaciones · ${data.periodo_desde} → ${data.periodo_hasta}`;
+
+  const rows = [...data.ops].reverse();
+  document.getElementById('tableBody').innerHTML = rows.map(op => {
+    const efCls = op.efecto >= 0 ? 'tag-pos' : 'tag-neg';
+    const efSign = op.efecto >= 0 ? '+' : '';
+    const acSign = op.acumulado >= 0 ? '+' : '';
+    const acCls = op.acumulado >= 0 ? 'tag-pos' : 'tag-neg';
+    const tcDecimals = tcBase < 100 ? 4 : 2;
+    return `
+      <tr>
+        <td>${op.fecha}</td>
+        <td class="num">U$S ${fmtNum(op.usd)}</td>
+        <td class="num">${fmtNum(op.local, 0)} ${monedaLocal}</td>
+        <td class="num" style="color:${op.tc >= tcBase ? 'var(--green-dark)' : 'var(--red)'};font-weight:600">
+          $${op.tc.toFixed(tcDecimals)}
+        </td>
+        <td class="num" style="color:var(--gray)">$${fmtNum(tcBase, tcBase < 100 ? 2 : 0)}</td>
+        <td class="num"><span class="${efCls}">${efSign}U$S ${fmtNum(Math.abs(op.efecto))}</span></td>
+        <td class="num"><span class="${acCls}">${acSign}U$S ${fmtNum(Math.abs(op.acumulado))}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ── Utils ──────────────────────────────────────────
+function fmtNum(n, decimals = 2) {
+  return Number(n).toLocaleString('es-UY', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+function fmtUSD(n) { return `U$S ${fmtNum(n)}`; }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Init ───────────────────────────────────────────
+Chart.defaults.font.family = 'Plus Jakarta Sans';
+loadHistory();
+</script>
+</body>
+</html>
