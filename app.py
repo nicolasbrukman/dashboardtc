@@ -17,6 +17,7 @@ def get_db():
 
 
 def init_db():
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     with get_db() as conn:
         conn.execute('''
             CREATE TABLE IF NOT EXISTS uploads (
